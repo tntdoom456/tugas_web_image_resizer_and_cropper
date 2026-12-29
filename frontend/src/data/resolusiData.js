@@ -1,0 +1,42 @@
+export const initialResolusiData = [
+  {
+    id: 1,
+    tujuan: "Foto Profil",
+    lebar: 800,
+    tinggi: 800,
+    rasio: "1:1",
+    badge: "bg-secondary",
+  },
+  {
+    id: 2,
+    tujuan: "Banner Website",
+    lebar: 1200,
+    tinggi: 400,
+    rasio: "3:1",
+    badge: "bg-info text-dark",
+  },
+  {
+    id: 3,
+    tujuan: "Thumbnail YouTube",
+    lebar: 1280,
+    tinggi: 720,
+    rasio: "16:9",
+    badge: "bg-danger",
+  },
+  {
+    id: 4,
+    tujuan: "Postingan Instagram",
+    lebar: 1080,
+    tinggi: 1080,
+    rasio: "1:1",
+    badge: "bg-success",
+  },
+  {
+    id: 5,
+    tujuan: "Custom (Ukuran Bebas)",
+    lebar: 0,
+    tinggi: 0,
+    rasio: "Bebas",
+    badge: "bg-dark",
+  },
+];
