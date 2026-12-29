@@ -4,12 +4,62 @@ import { UpdatePresetDto } from './dto/update-preset.dto';
 export declare class PresetsController {
     private readonly presetsService;
     constructor(presetsService: PresetsService);
-    create(createPresetDto: CreatePresetDto): import("./entities/preset.entity").Preset;
-    findAll(): import("./entities/preset.entity").Preset[];
-    findOne(id: number): import("./entities/preset.entity").Preset;
-    update(id: number, updatePresetDto: UpdatePresetDto): import("./entities/preset.entity").Preset;
-    remove(id: number): {
+    create(createPresetDto: CreatePresetDto): Promise<{
+        tujuan: string;
+        lebar: number;
+        tinggi: number;
+        rasio: string;
+        badge: string;
+        isFavorite: boolean;
+        id: number;
+        createdAt: Date;
+    }>;
+    findAll(): Promise<{
+        tujuan: string;
+        lebar: number;
+        tinggi: number;
+        rasio: string;
+        badge: string;
+        isFavorite: boolean;
+        id: number;
+        createdAt: Date;
+    }[]>;
+    getStats(): Promise<{
+        totalPreset: number;
+        totalFavorit: number;
+        presetPersegi: number;
+    }>;
+    findOne(id: number): Promise<{
+        tujuan: string;
+        lebar: number;
+        tinggi: number;
+        rasio: string;
+        badge: string;
+        isFavorite: boolean;
+        id: number;
+        createdAt: Date;
+    }>;
+    update(id: number, updatePresetDto: UpdatePresetDto): Promise<{
+        tujuan: string;
+        lebar: number;
+        tinggi: number;
+        rasio: string;
+        badge: string;
+        isFavorite: boolean;
+        id: number;
+        createdAt: Date;
+    }>;
+    remove(id: number): Promise<{
         message: string;
-        data: import("./entities/preset.entity").Preset;
-    };
+        data: {
+            tujuan: string;
+            lebar: number;
+            tinggi: number;
+            rasio: string;
+            badge: string;
+            isFavorite: boolean;
+            id: number;
+            createdAt: Date;
+        };
+    }>;
 }

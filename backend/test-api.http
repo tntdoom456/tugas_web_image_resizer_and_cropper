@@ -1,56 +1,69 @@
-### 1. GET Semua Preset
-GET http://localhost:3000/presets
-
-### 2. GET Detail Preset (ID 1)
-GET http://localhost:3000/presets/1
-
-### 3. POST Tambah Preset Baru (201 Created)
-POST http://localhost:3000/presets
-Content-Type: application/json
-
-{
-  "tujuan": "Story Instagram / TikTok",
-  "lebar": 1080,
-  "tinggi": 1920,
-  "rasio": "9:16",
-  "badge": "bg-primary",
-  "isFavorite": true
-}
-
-### 4. PATCH Ubah Preset (200 OK)
-PATCH http://localhost:3000/presets/6
-Content-Type: application/json
-
-{
-  "lebar": 1440,
-  "tinggi": 2560,
-  "isFavorite": false
-}
-
-### 5. DELETE Hapus Preset (200 OK)
-DELETE http://localhost:3000/presets/6
-
-### 6. UJI ERROR: 404 Not Found
-GET http://localhost:3000/presets/999
-
-### 7. UJI ERROR: 409 Conflict (Data Duplikat)
+### 1. CREATE - Tambah Data Awal (Jalankan satu per satu)
 POST http://localhost:3000/presets
 Content-Type: application/json
 
 {
   "tujuan": "Foto Profil",
-  "lebar": 500,
-  "tinggi": 500,
-  "rasio": "1:1"
+  "lebar": 800,
+  "tinggi": 800,
+  "rasio": "1:1",
+  "badge": "bg-secondary",
+  "isFavorite": true
 }
 
-### 8. UJI ERROR: 400 Bad Request (ValidationPipe)
+###
 POST http://localhost:3000/presets
 Content-Type: application/json
 
 {
-  "tujuan": "AB",
-  "lebar": -100,
-  "tinggi": 500,
-  "rasio": "1:1"
+  "tujuan": "Thumbnail YouTube",
+  "lebar": 1280,
+  "tinggi": 720,
+  "rasio": "16:9",
+  "badge": "bg-danger",
+  "isFavorite": true
 }
+
+###
+POST http://localhost:3000/presets
+Content-Type: application/json
+
+{
+  "tujuan": "Postingan Instagram",
+  "lebar": 1080,
+  "tinggi": 1080,
+  "rasio": "1:1",
+  "badge": "bg-success",
+  "isFavorite": false
+}
+
+###
+POST http://localhost:3000/presets
+Content-Type: application/json
+
+{
+  "tujuan": "Banner Sementara (Untuk Uji Hapus)",
+  "lebar": 1200,
+  "tinggi": 400,
+  "rasio": "3:1",
+  "badge": "bg-info text-dark",
+  "isFavorite": false
+}
+
+### 2. READ - Ambil Semua Preset
+GET http://localhost:3000/presets
+
+### 3. UPDATE - Ubah Data (sesuaikan ID dengan hasil POST di atas)
+PATCH http://localhost:3000/presets/3
+Content-Type: application/json
+
+{
+  "isFavorite": true,
+  "badge": "bg-primary"
+}
+
+### 4. DELETE - Hapus Data "Banner Sementara" (sesuaikan ID-nya)
+DELETE http://localhost:3000/presets/4
+
+### 5. QUERY LANJUTAN (Opsional) - Statistik Preset (count + where)
+GET http://localhost:3000/presets/stats

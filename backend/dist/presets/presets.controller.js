@@ -28,6 +28,9 @@ let PresetsController = class PresetsController {
     findAll() {
         return this.presetsService.findAll();
     }
+    getStats() {
+        return this.presetsService.getStats();
+    }
     findOne(id) {
         return this.presetsService.findOne(id);
     }
@@ -52,6 +55,12 @@ __decorate([
     __metadata("design:paramtypes", []),
     __metadata("design:returntype", void 0)
 ], PresetsController.prototype, "findAll", null);
+__decorate([
+    (0, common_1.Get)('stats'),
+    __metadata("design:type", Function),
+    __metadata("design:paramtypes", []),
+    __metadata("design:returntype", void 0)
+], PresetsController.prototype, "getStats", null);
 __decorate([
     (0, common_1.Get)(':id'),
     __param(0, (0, common_1.Param)('id', common_1.ParseIntPipe)),

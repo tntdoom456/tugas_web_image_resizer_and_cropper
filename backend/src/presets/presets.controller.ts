@@ -14,7 +14,7 @@ import { UpdatePresetDto } from './dto/update-preset.dto';
 
 @Controller('presets')
 export class PresetsController {
-  constructor(private readonly presetsService: PresetsService) {}
+  constructor(private readonly presetsService: PresetsService) { }
 
   @Post()
   create(@Body() createPresetDto: CreatePresetDto) {
@@ -24,6 +24,11 @@ export class PresetsController {
   @Get()
   findAll() {
     return this.presetsService.findAll();
+  }
+
+  @Get('stats')
+  getStats() {
+    return this.presetsService.getStats();
   }
 
   @Get(':id')

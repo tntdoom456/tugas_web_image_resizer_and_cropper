@@ -1,14 +1,65 @@
+import { PrismaService } from '../prisma/prisma.service';
 import { CreatePresetDto } from './dto/create-preset.dto';
 import { UpdatePresetDto } from './dto/update-preset.dto';
-import { Preset } from './entities/preset.entity';
 export declare class PresetsService {
-    private presets;
-    create(createPresetDto: CreatePresetDto): Preset;
-    findAll(): Preset[];
-    findOne(id: number): Preset;
-    update(id: number, updatePresetDto: UpdatePresetDto): Preset;
-    remove(id: number): {
+    private readonly prisma;
+    constructor(prisma: PrismaService);
+    create(createPresetDto: CreatePresetDto): Promise<{
+        tujuan: string;
+        lebar: number;
+        tinggi: number;
+        rasio: string;
+        badge: string;
+        isFavorite: boolean;
+        id: number;
+        createdAt: Date;
+    }>;
+    findAll(): Promise<{
+        tujuan: string;
+        lebar: number;
+        tinggi: number;
+        rasio: string;
+        badge: string;
+        isFavorite: boolean;
+        id: number;
+        createdAt: Date;
+    }[]>;
+    findOne(id: number): Promise<{
+        tujuan: string;
+        lebar: number;
+        tinggi: number;
+        rasio: string;
+        badge: string;
+        isFavorite: boolean;
+        id: number;
+        createdAt: Date;
+    }>;
+    update(id: number, updatePresetDto: UpdatePresetDto): Promise<{
+        tujuan: string;
+        lebar: number;
+        tinggi: number;
+        rasio: string;
+        badge: string;
+        isFavorite: boolean;
+        id: number;
+        createdAt: Date;
+    }>;
+    remove(id: number): Promise<{
         message: string;
-        data: Preset;
-    };
+        data: {
+            tujuan: string;
+            lebar: number;
+            tinggi: number;
+            rasio: string;
+            badge: string;
+            isFavorite: boolean;
+            id: number;
+            createdAt: Date;
+        };
+    }>;
+    getStats(): Promise<{
+        totalPreset: number;
+        totalFavorit: number;
+        presetPersegi: number;
+    }>;
 }

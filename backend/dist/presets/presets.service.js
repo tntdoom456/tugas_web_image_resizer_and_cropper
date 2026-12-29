@@ -5,134 +5,112 @@ var __decorate = (this && this.__decorate) || function (decorators, target, key,
     else for (var i = decorators.length - 1; i >= 0; i--) if (d = decorators[i]) r = (c < 3 ? d(r) : c > 3 ? d(target, key, r) : d(target, key)) || r;
     return c > 3 && r && Object.defineProperty(target, key, r), r;
 };
+var __metadata = (this && this.__metadata) || function (k, v) {
+    if (typeof Reflect === "object" && typeof Reflect.metadata === "function") return Reflect.metadata(k, v);
+};
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.PresetsService = void 0;
 const common_1 = require("@nestjs/common");
+const prisma_service_1 = require("../prisma/prisma.service");
 let PresetsService = class PresetsService {
-    presets = [
-        {
-            id: 1,
-            tujuan: 'Foto Profil',
-            lebar: 800,
-            tinggi: 800,
-            rasio: '1:1',
-            badge: 'bg-secondary',
-            isFavorite: true,
-            createdAt: '2026-12-29T10:00:00.000Z',
-        },
-        {
-            id: 2,
-            tujuan: 'Banner Website',
-            lebar: 1200,
-            tinggi: 400,
-            rasio: '3:1',
-            badge: 'bg-info text-dark',
-            isFavorite: false,
-            createdAt: '2026-12-29T10:05:00.000Z',
-        },
-        {
-            id: 3,
-            tujuan: 'Thumbnail YouTube',
-            lebar: 1280,
-            tinggi: 720,
-            rasio: '16:9',
-            badge: 'bg-danger',
-            isFavorite: true,
-            createdAt: '2026-12-29T10:10:00.000Z',
-        },
-        {
-            id: 4,
-            tujuan: 'Postingan Instagram',
-            lebar: 1080,
-            tinggi: 1080,
-            rasio: '1:1',
-            badge: 'bg-success',
-            isFavorite: true,
-            createdAt: '2026-12-29T10:15:00.000Z',
-        },
-        {
-            id: 5,
-            tujuan: 'Custom (Ukuran Bebas)',
-            lebar: 0,
-            tinggi: 0,
-            rasio: 'Bebas',
-            badge: 'bg-dark',
-            isFavorite: false,
-            createdAt: '2026-12-29T10:20:00.000Z',
-        },
-    ];
-    create(createPresetDto) {
-        const duplikat = this.presets.find((item) => item.tujuan.toLowerCase() === createPresetDto.tujuan.trim().toLowerCase());
+    prisma;
+    constructor(prisma) {
+        this.prisma = prisma;
+    }
+    async create(createPresetDto) {
+        const namaTujuan = createPresetDto.tujuan.trim();
+        const duplikat = await this.prisma.preset.findFirst({
+            where: {
+                tujuan: { equals: namaTujuan, mode: 'insensitive' },
+            },
+        });
         if (duplikat) {
             throw new common_1.ConflictException(`Preset dengan tujuan "${createPresetDto.tujuan}" sudah terdaftar`);
         }
         if ((createPresetDto.lebar === 0) !== (createPresetDto.tinggi === 0)) {
             throw new common_1.BadRequestException('Untuk ukuran bebas, lebar dan tinggi harus sama-sama bernilai 0');
         }
-        const nextId = this.presets.length > 0
-            ? Math.max(...this.presets.map((p) => p.id)) + 1
-            : 1;
-        const newPreset = {
-            id: nextId,
-            tujuan: createPresetDto.tujuan.trim(),
-            lebar: createPresetDto.lebar,
-            tinggi: createPresetDto.tinggi,
-            rasio: createPresetDto.rasio.trim(),
-            badge: createPresetDto.badge ?? 'bg-primary',
-            isFavorite: createPresetDto.isFavorite ?? false,
-            createdAt: new Date().toISOString(),
-        };
-        this.presets.push(newPreset);
-        return newPreset;
+        return this.prisma.preset.create({
+            data: {
+                tujuan: namaTujuan,
+                lebar: createPresetDto.lebar,
+                tinggi: createPresetDto.tinggi,
+                rasio: createPresetDto.rasio.trim(),
+                badge: createPresetDto.badge ?? 'bg-primary',
+                isFavorite: createPresetDto.isFavorite ?? false,
+            },
+        });
     }
-    findAll() {
-        return this.presets;
+    async findAll() {
+        return this.prisma.preset.findMany({
+            orderBy: { id: 'asc' },
+        });
     }
-    findOne(id) {
-        const preset = this.presets.find((item) => item.id === id);
+    async findOne(id) {
+        const preset = await this.prisma.preset.findUnique({
+            where: { id },
+        });
         if (!preset) {
             throw new common_1.NotFoundException(`Preset dengan ID ${id} tidak ditemukan`);
         }
         return preset;
     }
-    update(id, updatePresetDto) {
-        const preset = this.findOne(id);
+    async update(id, updatePresetDto) {
+        const preset = await this.findOne(id);
         if (updatePresetDto.tujuan) {
-            const duplikat = this.presets.find((item) => item.id !== id &&
-                item.tujuan.toLowerCase() ===
-                    updatePresetDto.tujuan.trim().toLowerCase());
+            const namaBaru = updatePresetDto.tujuan.trim();
+            const duplikat = await this.prisma.preset.findFirst({
+                where: {
+                    id: { not: id },
+                    tujuan: { equals: namaBaru, mode: 'insensitive' },
+                },
+            });
             if (duplikat) {
                 throw new common_1.ConflictException(`Preset dengan tujuan "${updatePresetDto.tujuan}" sudah digunakan`);
             }
         }
-        const updated = {
-            ...preset,
-            ...updatePresetDto,
-            tujuan: updatePresetDto.tujuan
-                ? updatePresetDto.tujuan.trim()
-                : preset.tujuan,
-            rasio: updatePresetDto.rasio
-                ? updatePresetDto.rasio.trim()
-                : preset.rasio,
-        };
-        const index = this.presets.findIndex((item) => item.id === id);
-        this.presets[index] = updated;
-        return updated;
-    }
-    remove(id) {
-        const index = this.presets.findIndex((item) => item.id === id);
-        if (index === -1) {
-            throw new common_1.NotFoundException(`Preset dengan ID ${id} tidak ditemukan`);
+        const lebarAkhir = updatePresetDto.lebar ?? preset.lebar;
+        const tinggiAkhir = updatePresetDto.tinggi ?? preset.tinggi;
+        if ((lebarAkhir === 0) !== (tinggiAkhir === 0)) {
+            throw new common_1.BadRequestException('Untuk ukuran bebas, lebar dan tinggi harus sama-sama bernilai 0');
         }
-        const [deleted] = this.presets.splice(index, 1);
+        return this.prisma.preset.update({
+            where: { id },
+            data: {
+                ...updatePresetDto,
+                tujuan: updatePresetDto.tujuan
+                    ? updatePresetDto.tujuan.trim()
+                    : undefined,
+                rasio: updatePresetDto.rasio ? updatePresetDto.rasio.trim() : undefined,
+            },
+        });
+    }
+    async remove(id) {
+        const existing = await this.findOne(id);
+        await this.prisma.preset.delete({
+            where: { id },
+        });
         return {
-            message: `Preset "${deleted.tujuan}" berhasil dihapus`,
-            data: deleted,
+            message: `Preset "${existing.tujuan}" berhasil dihapus`,
+            data: existing,
+        };
+    }
+    async getStats() {
+        const [totalPreset, totalFavorit, presetPersegi] = await Promise.all([
+            this.prisma.preset.count(),
+            this.prisma.preset.count({ where: { isFavorite: true } }),
+            this.prisma.preset.count({ where: { rasio: '1:1' } }),
+        ]);
+        return {
+            totalPreset,
+            totalFavorit,
+            presetPersegi,
         };
     }
 };
 exports.PresetsService = PresetsService;
 exports.PresetsService = PresetsService = __decorate([
-    (0, common_1.Injectable)()
+    (0, common_1.Injectable)(),
+    __metadata("design:paramtypes", [prisma_service_1.PrismaService])
 ], PresetsService);
 //# sourceMappingURL=presets.service.js.map
