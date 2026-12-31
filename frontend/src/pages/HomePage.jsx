@@ -1,14 +1,23 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { Link } from "react-router-dom";
+import PresetRow from "../components/PresetRow";
+import { useDebounce } from "../hooks/useDebounce";
 import { API_BASE_URL, getAuthHeaders, getToken } from "../utils/auth";
+import {
+  calculateAspectRatio,
+  filterPresets,
+  validatePresetInput,
+} from "../utils/presetUtils";
 
 const API_URL = `${API_BASE_URL}/presets`;
+const ITEMS_PER_PAGE = 5;
 
 export default function HomePage({ user, onLogout }) {
   const [presets, setPresets] = useState([]);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
 
+  // State form Tambah / Edit
   const [editId, setEditId] = useState(null);
   const [tujuan, setTujuan] = useState("");
   const [lebar, setLebar] = useState(800);
@@ -16,7 +25,14 @@ export default function HomePage({ user, onLogout }) {
   const [rasio, setRasio] = useState("4:3");
   const [badge, setBadge] = useState("bg-primary");
 
-  const fetchPresets = async () => {
+  // State pencarian (debounced), filter rasio, dan pagination
+  const [searchTerm, setSearchTerm] = useState("");
+  const [ratioFilter, setRatioFilter] = useState("ALL");
+  const [currentPage, setCurrentPage] = useState(1);
+
+  const debouncedSearch = useDebounce(searchTerm, 300);
+
+  const fetchPresets = useCallback(async () => {
     if (!getToken()) return;
     try {
       setLoading(true);
@@ -38,7 +54,7 @@ export default function HomePage({ user, onLogout }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [onLogout]);
 
   useEffect(() => {
     if (user) {
@@ -46,15 +62,52 @@ export default function HomePage({ user, onLogout }) {
     } else {
       setPresets([]);
     }
-  }, [user]);
+  }, [user, fetchPresets]);
 
-  const resetForm = () => {
+  // Reset ke halaman 1 ketika hasil pencarian/filter berubah
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [debouncedSearch, ratioFilter]);
+
+  // Memoize daftar opsi rasio unik
+  const availableRatios = useMemo(() => {
+    const unique = new Set(presets.map((p) => p.rasio));
+    return ["ALL", ...Array.from(unique)];
+  }, [presets]);
+
+  // Memoize hasil filtering dengan input debounced
+  const filteredPresets = useMemo(
+    () => filterPresets(presets, debouncedSearch, ratioFilter),
+    [presets, debouncedSearch, ratioFilter],
+  );
+
+  // Memoize pagination
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredPresets.length / ITEMS_PER_PAGE),
+  );
+
+  const paginatedPresets = useMemo(() => {
+    const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+    return filteredPresets.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+  }, [filteredPresets, currentPage]);
+
+  const resetForm = useCallback(() => {
     setEditId(null);
     setTujuan("");
     setLebar(800);
     setTinggi(600);
     setRasio("4:3");
     setBadge("bg-primary");
+  }, []);
+
+  const handleDimensiChange = (newW, newH) => {
+    setLebar(newW);
+    setTinggi(newH);
+    const autoRatio = calculateAspectRatio(newW, newH);
+    if (autoRatio !== "Tidak Valid") {
+      setRasio(autoRatio);
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -68,6 +121,13 @@ export default function HomePage({ user, onLogout }) {
       rasio,
       badge,
     };
+
+    // Validasi sisi klien menggunakan fungsi murni yang sudah diuji Vitest
+    const check = validatePresetInput(payload);
+    if (!check.valid) {
+      setErrorMsg(check.errors.join(". "));
+      return;
+    }
 
     try {
       const url = editId ? `${API_URL}/${editId}` : API_URL;
@@ -99,39 +159,42 @@ export default function HomePage({ user, onLogout }) {
     }
   };
 
-  const handleEditClick = (item) => {
+  const handleEditClick = useCallback((item) => {
     setEditId(item.id);
     setTujuan(item.tujuan);
     setLebar(item.lebar);
     setTinggi(item.tinggi);
     setRasio(item.rasio);
     setBadge(item.badge);
-  };
+  }, []);
 
-  const handleDelete = async (id, namaTujuan) => {
-    if (!window.confirm(`Hapus preset "${namaTujuan}"?`)) return;
-    try {
-      setErrorMsg("");
-      const res = await fetch(`${API_URL}/${id}`, {
-        method: "DELETE",
-        headers: getAuthHeaders(),
-      });
+  const handleDelete = useCallback(
+    async (id, namaTujuan) => {
+      if (!window.confirm(`Hapus preset "${namaTujuan}"?`)) return;
+      try {
+        setErrorMsg("");
+        const res = await fetch(`${API_URL}/${id}`, {
+          method: "DELETE",
+          headers: getAuthHeaders(),
+        });
 
-      if (res.status === 401) {
-        onLogout();
-        return;
+        if (res.status === 401) {
+          onLogout();
+          return;
+        }
+
+        if (!res.ok) {
+          const data = await res.json();
+          throw new Error(data.message || "Gagal menghapus preset");
+        }
+        setEditId((prev) => (prev === id ? null : prev));
+        fetchPresets();
+      } catch (err) {
+        setErrorMsg(err.message);
       }
-
-      if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.message || "Gagal menghapus preset");
-      }
-      if (editId === id) resetForm();
-      fetchPresets();
-    } catch (err) {
-      setErrorMsg(err.message);
-    }
-  };
+    },
+    [fetchPresets, onLogout],
+  );
 
   return (
     <main className="container">
@@ -206,7 +269,9 @@ export default function HomePage({ user, onLogout }) {
                           type="number"
                           className="form-control"
                           value={lebar}
-                          onChange={(e) => setLebar(e.target.value)}
+                          onChange={(e) =>
+                            handleDimensiChange(e.target.value, tinggi)
+                          }
                           required
                         />
                       </div>
@@ -216,7 +281,9 @@ export default function HomePage({ user, onLogout }) {
                           type="number"
                           className="form-control"
                           value={tinggi}
-                          onChange={(e) => setTinggi(e.target.value)}
+                          onChange={(e) =>
+                            handleDimensiChange(lebar, e.target.value)
+                          }
                           required
                         />
                       </div>
@@ -257,72 +324,104 @@ export default function HomePage({ user, onLogout }) {
             </div>
           </div>
 
-          {/* Tabel Standar Resolusi */}
+          {/* Tabel Standar Resolusi + Pencarian Debounced + Pagination */}
           <div className="row">
             <div className="col-12">
               <div className="card shadow-sm border-0">
-                <div className="card-header bg-white fw-bold py-3">
-                  Standar Resolusi yang Disarankan
+                <div className="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                  <span className="fw-bold">
+                    Standar Resolusi yang Disarankan ({filteredPresets.length})
+                  </span>
+                  <div className="d-flex gap-2 flex-wrap">
+                    <input
+                      type="search"
+                      className="form-control form-control-sm"
+                      style={{ width: "220px" }}
+                      placeholder="Cari tujuan atau rasio..."
+                      aria-label="Cari preset resolusi"
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                    />
+                    <select
+                      className="form-select form-select-sm"
+                      style={{ width: "130px" }}
+                      aria-label="Filter rasio"
+                      value={ratioFilter}
+                      onChange={(e) => setRatioFilter(e.target.value)}
+                    >
+                      {availableRatios.map((r) => (
+                        <option key={r} value={r}>
+                          {r === "ALL" ? "Semua Rasio" : `Rasio ${r}`}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
                 <div className="card-body">
                   {loading ? (
                     <p className="text-center text-muted my-3">
                       Memuat data preset dari server...
                     </p>
+                  ) : paginatedPresets.length === 0 ? (
+                    <p className="text-center text-muted my-3">
+                      Tidak ada preset yang cocok dengan pencarian.
+                    </p>
                   ) : (
-                    <div className="table-responsive">
-                      <table className="table table-hover table-bordered align-middle text-center mb-0">
-                        <thead className="table-light">
-                          <tr>
-                            <th>Tujuan Penggunaan</th>
-                            <th>Lebar (px)</th>
-                            <th>Tinggi (px)</th>
-                            <th>Rasio Aspek</th>
-                            <th>Aksi</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {presets.map((item) => (
-                            <tr key={item.id}>
-                              <td className="fw-semibold">{item.tujuan}</td>
-                              <td>{item.lebar}</td>
-                              <td>{item.tinggi}</td>
-                              <td>
-                                <span className={`badge ${item.badge}`}>
-                                  {item.rasio}
-                                </span>
-                              </td>
-                              <td>
-                                <div className="d-flex justify-content-center gap-2 flex-wrap">
-                                  <Link
-                                    to={`/editor?w=${item.lebar}&h=${item.tinggi}`}
-                                    className="btn btn-sm btn-primary fw-bold"
-                                  >
-                                    Pilih Ukuran
-                                  </Link>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleEditClick(item)}
-                                    className="btn btn-sm btn-outline-warning fw-bold"
-                                  >
-                                    Edit
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      handleDelete(item.id, item.tujuan)
-                                    }
-                                    className="btn btn-sm btn-outline-danger fw-bold"
-                                  >
-                                    Hapus
-                                  </button>
-                                </div>
-                              </td>
+                    <>
+                      <div className="table-responsive">
+                        <table className="table table-hover table-bordered align-middle text-center mb-0">
+                          <thead className="table-light">
+                            <tr>
+                              <th>Tujuan Penggunaan</th>
+                              <th>Lebar (px)</th>
+                              <th>Tinggi (px)</th>
+                              <th>Rasio Aspek</th>
+                              <th>Aksi</th>
                             </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
+                          </thead>
+                          <tbody>
+                            {paginatedPresets.map((item) => (
+                              <PresetRow
+                                key={item.id}
+                                item={item}
+                                onEdit={handleEditClick}
+                                onDelete={handleDelete}
+                              />
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+
+                      {/* Kontrol Pagination */}
+                      {totalPages > 1 && (
+                        <nav
+                          aria-label="Navigasi halaman preset"
+                          className="d-flex justify-content-between align-items-center mt-3"
+                        >
+                          <small className="text-muted">
+                            Halaman {currentPage} dari {totalPages}
+                          </small>
+                          <div className="btn-group btn-group-sm">
+                            <button
+                              type="button"
+                              className="btn btn-outline-primary"
+                              disabled={currentPage === 1}
+                              onClick={() => setCurrentPage((p) => p - 1)}
+                            >
+                              Sebelumnya
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-outline-primary"
+                              disabled={currentPage === totalPages}
+                              onClick={() => setCurrentPage((p) => p + 1)}
+                            >
+                              Berikutnya
+                            </button>
+                          </div>
+                        </nav>
+                      )}
+                    </>
                   )}
                 </div>
               </div>

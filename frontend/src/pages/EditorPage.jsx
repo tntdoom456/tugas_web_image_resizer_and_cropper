@@ -220,6 +220,8 @@ export default function EditorPage() {
                         <>
                           <img
                             src={resultSrc}
+                            loading="lazy"
+                            decoding="async"
                             className="img-fluid rounded border shadow-sm mb-3"
                             alt="Hasil potongan"
                           />
