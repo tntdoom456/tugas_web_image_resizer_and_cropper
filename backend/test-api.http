@@ -1,69 +1,29 @@
-### 1. CREATE - Tambah Data Awal (Jalankan satu per satu)
-POST http://localhost:3000/presets
+### 1. REGISTER akun baru
+POST http://localhost:3000/auth/register
 Content-Type: application/json
 
 {
-  "tujuan": "Foto Profil",
-  "lebar": 800,
-  "tinggi": 800,
-  "rasio": "1:1",
-  "badge": "bg-secondary",
-  "isFavorite": true
+  "nama": "Arkananta",
+  "email": "arkan@example.com",
+  "password": "password123"
 }
 
-###
-POST http://localhost:3000/presets
+### 2. LOGIN untuk mendapatkan accessToken (uji 6x berturut-turut untuk memicu 429)
+POST http://localhost:3000/auth/login
 Content-Type: application/json
 
 {
-  "tujuan": "Thumbnail YouTube",
-  "lebar": 1280,
-  "tinggi": 720,
-  "rasio": "16:9",
-  "badge": "bg-danger",
-  "isFavorite": true
+  "email": "arkan@example.com",
+  "password": "password123"
 }
 
-###
-POST http://localhost:3000/presets
-Content-Type: application/json
-
-{
-  "tujuan": "Postingan Instagram",
-  "lebar": 1080,
-  "tinggi": 1080,
-  "rasio": "1:1",
-  "badge": "bg-success",
-  "isFavorite": false
-}
-
-###
-POST http://localhost:3000/presets
-Content-Type: application/json
-
-{
-  "tujuan": "Banner Sementara (Untuk Uji Hapus)",
-  "lebar": 1200,
-  "tinggi": 400,
-  "rasio": "3:1",
-  "badge": "bg-info text-dark",
-  "isFavorite": false
-}
-
-### 2. READ - Ambil Semua Preset
+### 3. AKSES ENDPOINT PRIVAT TANPA TOKEN (harus menghasilkan 401 Unauthorized)
 GET http://localhost:3000/presets
 
-### 3. UPDATE - Ubah Data (sesuaikan ID dengan hasil POST di atas)
-PATCH http://localhost:3000/presets/3
-Content-Type: application/json
+### 4. AKSES ENDPOINT PRIVAT DENGAN TOKEN INVALID (harus menghasilkan 401)
+GET http://localhost:3000/presets
+Authorization: Bearer token_palsu_12345
 
-{
-  "isFavorite": true,
-  "badge": "bg-primary"
-}
-
-### 4. DELETE - Hapus Data "Banner Sementara" (sesuaikan ID-nya)
-DELETE http://localhost:3000/presets/4
-
-### 5. QUERY LANJUTAN (Opsional) - Statistik Preset (count + where)
-GET http://localhost:3000/presets/stats
+### 5. AKSES ENDPOINT PRIVAT DENGAN TOKEN VALID (ganti <TOKEN> dari hasil login)
+GET http://localhost:3000/presets
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOjEsImVtYWlsIjoiYXJrYW5AZXhhbXBsZS5jb20iLCJuYW1hIjoiQXJrYW5hbnRhIiwiaWF0IjoxNzk4Njk3NzE3LCJleHAiOjE3OTg3ODQxMTd9.al8N9b-WvjvPwo_yvSPKoyXRXr-AxGlESuc3Lp3vYoE

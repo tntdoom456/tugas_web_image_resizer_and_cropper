@@ -7,14 +7,17 @@ import {
   ParseIntPipe,
   Patch,
   Post,
+  UseGuards,
 } from '@nestjs/common';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { PresetsService } from './presets.service';
 import { CreatePresetDto } from './dto/create-preset.dto';
 import { UpdatePresetDto } from './dto/update-preset.dto';
 
+@UseGuards(JwtAuthGuard)
 @Controller('presets')
 export class PresetsController {
-  constructor(private readonly presetsService: PresetsService) { }
+  constructor(private readonly presetsService: PresetsService) {}
 
   @Post()
   create(@Body() createPresetDto: CreatePresetDto) {

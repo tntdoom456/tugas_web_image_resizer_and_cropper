@@ -14,6 +14,7 @@ var __param = (this && this.__param) || function (paramIndex, decorator) {
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.PresetsController = void 0;
 const common_1 = require("@nestjs/common");
+const jwt_auth_guard_1 = require("../auth/jwt-auth.guard");
 const presets_service_1 = require("./presets.service");
 const create_preset_dto_1 = require("./dto/create-preset.dto");
 const update_preset_dto_1 = require("./dto/update-preset.dto");
@@ -84,6 +85,7 @@ __decorate([
     __metadata("design:returntype", void 0)
 ], PresetsController.prototype, "remove", null);
 exports.PresetsController = PresetsController = __decorate([
+    (0, common_1.UseGuards)(jwt_auth_guard_1.JwtAuthGuard),
     (0, common_1.Controller)('presets'),
     __metadata("design:paramtypes", [presets_service_1.PresetsService])
 ], PresetsController);
